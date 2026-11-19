@@ -1,0 +1,6 @@
+{
+  "name": "Myraa - Living Voice AI Companion",
+  "description": "Real-time proactive voice-to-voice AI companion featuring low-latency speech, conversational initiation, silence detection, and natural barge-in interruptions.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

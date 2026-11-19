@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Myraa - Living Voice AI Companion</title>
+    <meta name="description" content="Myraa — Real-time proactive voice-to-voice AI companion featuring low-latency speech, conversational initiation, silence detection, and natural barge-in interruptions." />
+    <meta property="og:title" content="Myraa - Living Voice AI Companion" />
+    <meta property="og:description" content="Myraa — Real-time proactive voice-to-voice AI companion featuring low-latency speech, conversational initiation, silence detection, and natural barge-in interruptions." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+      (function() {
+        function isExternalIgnoredError(msg, filename, stack) {
+          var str = (String(msg || '') + ' ' + String(filename || '') + ' ' + String(stack || '')).toLowerCase();
+          return (
+            str.indexOf('chrome-extension://') !== -1 ||
+            str.indexOf('moz-extension://') !== -1 ||
+            str.indexOf('safari-extension://') !== -1 ||
+            str.indexOf('chrome: call method') !== -1 ||
+            (str.indexOf('window message') !== -1 && str.indexOf('timed out') !== -1) ||
+            str.indexOf('websocket closed without opened') !== -1 ||
+            str.indexOf('failed to connect to websocket') !== -1
+          );
+        }
+
+        window.addEventListener('unhandledrejection', function(event) {
+          var reason = event.reason;
+          var msg = (reason && (reason.message || reason.stack)) || String(reason || '');
+          var stack = (reason && reason.stack) || '';
+          if (isExternalIgnoredError(msg, '', stack)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          }
+        }, true);
+
+        window.addEventListener('error', function(event) {
+          var msg = event.message || (event.error && event.error.message) || '';
+          var filename = event.filename || '';
+          var stack = (event.error && event.error.stack) || '';
+          if (isExternalIgnoredError(msg, filename, stack)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return true;
+          }
+        }, true);
+      })();
+    </script>
+  </head>
+  <body class="bg-[#060919] text-[#f1f3f7] antialiased overflow-x-hidden selection:bg-cyan-500/30 selection:text-cyan-200">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
