@@ -101,7 +101,7 @@ export class ToolManager {
       // 1. Applications
       {
         name: 'open_app',
-        description: 'Launches or opens a Windows application by name (e.g. Chrome, Edge, VS Code, Android Studio, Notepad, Calculator, File Explorer, PowerShell, Command Prompt, Spotify).',
+        description: 'Launches or opens any Windows application by name (e.g. Chrome, Edge, VS Code, Android Studio, Notepad, Calculator, File Explorer, Spotify, WhatsApp). If Android Studio is already open, focuses the existing instance instead of re-opening.',
         parameters: {
           type: 'OBJECT',
           properties: {
@@ -169,7 +169,7 @@ export class ToolManager {
       // 3. File System
       {
         name: 'search_files',
-        description: 'Searches allowed user folders (Downloads, Documents, Desktop, Projects, AndroidStudioProjects, etc.) for a project, file, or folder name.',
+        description: 'Searches across system drives (C:\\, D:\\, E:\\, etc.) and user folders for files, folders, or Flutter project components (e.g. pubspec.yaml, main.dart).',
         parameters: {
           type: 'OBJECT',
           properties: {
@@ -179,7 +179,7 @@ export class ToolManager {
             },
             directory: {
               type: 'STRING',
-              description: 'Optional root directory to search within (e.g. "Downloads", "Projects", "Documents")',
+              description: 'Optional root directory to search within (e.g. "C:\\", "D:\\projects", "Downloads")',
             },
           },
           required: ['query'],
@@ -187,13 +187,13 @@ export class ToolManager {
       },
       {
         name: 'create_folder',
-        description: 'Creates a new folder directory on the computer.',
+        description: 'Creates a new folder directory on any drive (C:\\, D:\\, etc.).',
         parameters: {
           type: 'OBJECT',
           properties: {
             folderPath: {
               type: 'STRING',
-              description: 'The path or name of the new folder to create (e.g. "MyProject", "Documents/NewProject")',
+              description: 'The path or name of the new folder to create (e.g. "D:/FlutterApps/NewApp", "MyProject")',
             },
           },
           required: ['folderPath'],
@@ -201,13 +201,13 @@ export class ToolManager {
       },
       {
         name: 'create_file',
-        description: 'Creates a new text or code file with optional content.',
+        description: 'Creates a new text, Dart, or code file with content on any drive (C:\\, D:\\, etc.).',
         parameters: {
           type: 'OBJECT',
           properties: {
             filePath: {
               type: 'STRING',
-              description: 'The destination file path (e.g. "notes.txt", "Desktop/todo.txt")',
+              description: 'The destination file path (e.g. "D:/my_flutter_app/lib/main.dart", "notes.txt")',
             },
             content: {
               type: 'STRING',
@@ -219,13 +219,13 @@ export class ToolManager {
       },
       {
         name: 'read_file',
-        description: 'Reads the text content of a safe user file (up to 64KB). Sensitive system files and passwords are protected.',
+        description: 'Reads the text content of any file on C:\\, D:\\, or system drives (including Flutter project files like pubspec.yaml, main.dart).',
         parameters: {
           type: 'OBJECT',
           properties: {
             filePath: {
               type: 'STRING',
-              description: 'The path of the file to read',
+              description: 'The path of the file to read (e.g. "C:\\Projects\\app\\pubspec.yaml")',
             },
           },
           required: ['filePath'],

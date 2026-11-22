@@ -5,6 +5,12 @@ export class CommandGuard {
   private static readonly ALLOWED_BASE_EXECUTABLES = new Set([
     'flutter',
     'dart',
+    'adb',
+    'gradle',
+    'gradlew',
+    'java',
+    'javac',
+    'kotlinc',
     'node',
     'npm',
     'npx',

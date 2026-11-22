@@ -29,6 +29,8 @@ export class FileTools {
     // Handle home tilde replacement
     if (resolved.startsWith('~')) {
       resolved = path.join(HOME_DIR, resolved.slice(1));
+    } else if (/^[a-zA-Z]:[\\/]?/.test(resolved)) {
+      // Windows drive letter path (C:\, D:\, E:\, etc.)
     } else if (!path.isAbsolute(resolved)) {
       resolved = path.join(HOME_DIR, resolved);
     }
@@ -78,7 +80,7 @@ export class FileTools {
   }
 
   /**
-   * Search for files or projects matching a query across standard user directories.
+   * Search for files or projects matching a query across standard user directories and system drives (C:\, D:\, etc.).
    */
   public static async searchFiles(query: string, searchDir?: string): Promise<ToolExecutionResult> {
     if (!query || !query.trim()) {
@@ -86,25 +88,35 @@ export class FileTools {
     }
 
     const cleanQuery = query.trim().toLowerCase();
-    const targetDirs = searchDir ? [this.resolveSafePath(searchDir)] : ALLOWED_SEARCH_DIRS.filter((d) => fs.existsSync(d));
+    let targetDirs: string[] = [];
+    const maxDepthLimit = searchDir ? 8 : 5;
+
+    if (searchDir) {
+      targetDirs = [this.resolveSafePath(searchDir)];
+    } else {
+      const activeDrives = ['C:\\', 'D:\\', 'E:\\', 'F:\\'].filter((drive) => fs.existsSync(drive));
+      targetDirs = Array.from(new Set([...ALLOWED_SEARCH_DIRS, ...activeDrives])).filter((d) => fs.existsSync(d));
+    }
 
     const matches: Array<{ name: string; path: string; isDirectory: boolean; size: number }> = [];
 
     const searchRecursive = (dir: string, depth: number) => {
-      if (depth > 4 || matches.length >= 25) return;
+      if (depth > maxDepthLimit || matches.length >= 40) return;
 
       try {
         const entries = fs.readdirSync(dir, { withFileTypes: true });
         for (const entry of entries) {
-          if (matches.length >= 25) break;
-
-          // Skip hidden and build cache directories
+          if (matches.length >= 40) break;
+          const entryNameLower = entry.name.toLowerCase();
           if (
             entry.name.startsWith('.') ||
-            entry.name === 'node_modules' ||
-            entry.name === 'build' ||
-            entry.name === 'dist' ||
-            entry.name === 'AppData'
+            entryNameLower === 'node_modules' ||
+            entryNameLower === 'build' ||
+            entryNameLower === 'dist' ||
+            entryNameLower === 'appdata' ||
+            entryNameLower === '$recycle.bin' ||
+            entryNameLower === 'system volume information' ||
+            entryNameLower === '.dart_tool'
           ) {
             continue;
           }
@@ -112,7 +124,7 @@ export class FileTools {
           const fullPath = path.join(dir, entry.name);
           const isDir = entry.isDirectory();
 
-          if (entry.name.toLowerCase().includes(cleanQuery)) {
+          if (entryNameLower.includes(cleanQuery)) {
             let size = 0;
             try {
               if (!isDir) size = fs.statSync(fullPath).size;

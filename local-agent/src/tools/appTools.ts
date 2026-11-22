@@ -32,7 +32,21 @@ const KNOWN_APPS: Record<string, { win: string; mac?: string; linux?: string }> 
 
 export class AppTools {
   /**
-   * Resolves and launches an application safely.
+   * Checks if Android Studio (studio64.exe or Android Studio window) is currently running.
+   */
+  public static async isAndroidStudioRunning(): Promise<boolean> {
+    if (!IS_WINDOWS) return false;
+    return new Promise((resolve) => {
+      const cmd = `powershell -NoProfile -Command "if ((Get-Process -Name 'studio64','studio' -ErrorAction SilentlyContinue) -or (Get-Process | Where-Object { $_.MainWindowTitle -like '*Android Studio*' })) { 'true' } else { 'false' }"`;
+      exec(cmd, { timeout: 4000 }, (err, stdout) => {
+        if (err || !stdout) return resolve(false);
+        resolve(stdout.trim().toLowerCase().includes('true'));
+      });
+    });
+  }
+
+  /**
+   * Resolves and launches an application safely. Prevents duplicate instances of Android Studio.
    */
   public static async openApp(appName: string): Promise<ToolExecutionResult> {
     if (!appName || !appName.trim()) {
@@ -40,8 +54,23 @@ export class AppTools {
     }
 
     const cleanName = appName.trim().toLowerCase();
-    const appEntry = KNOWN_APPS[cleanName];
 
+    // Check single-instance protection for Android Studio
+    const isStudio = cleanName.includes('studio') || cleanName.includes('android studio');
+    if (isStudio) {
+      const isRunning = await AppTools.isAndroidStudioRunning();
+      if (isRunning) {
+        console.log(`[AppTools] Android Studio is already running. Focusing existing window.`);
+        await AppTools.focusWindow('Android Studio');
+        return {
+          success: true,
+          message: 'Android Studio is already open. Focused the existing window instead of launching a new instance.',
+          data: { app: appName, action: 'focused_existing' },
+        };
+      }
+    }
+
+    const appEntry = KNOWN_APPS[cleanName];
     let launchTarget = appEntry?.win || cleanName;
 
     // Sanitize launch target to prevent injection
@@ -339,17 +368,21 @@ export class AppTools {
     const path = await import('node:path');
     const home = os.homedir();
 
-    const candidateRoots = [
-      path.join(home, 'Projects'),
-      path.join(home, 'Development'),
-      path.join(home, 'Workspace'),
-      path.join(home, 'src'),
-      path.join(home, 'AndroidStudioProjects'),
-      path.join(home, 'Documents'),
-      path.join(home, 'Downloads'),
-      path.join(home, 'Desktop'),
-      home,
-    ];
+    const activeDrives = ['C:\\', 'D:\\', 'E:\\', 'F:\\'].filter((drive) => fs.existsSync(drive));
+    const candidateRoots = Array.from(
+      new Set([
+        path.join(home, 'Projects'),
+        path.join(home, 'Development'),
+        path.join(home, 'Workspace'),
+        path.join(home, 'src'),
+        path.join(home, 'AndroidStudioProjects'),
+        path.join(home, 'Documents'),
+        path.join(home, 'Downloads'),
+        path.join(home, 'Desktop'),
+        home,
+        ...activeDrives,
+      ])
+    );
 
     let foundPath: string | null = null;
 
