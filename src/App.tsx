@@ -58,6 +58,7 @@ import { QuickPrompts } from './components/QuickPrompts.tsx';
 import { LiveTranscript } from './components/LiveTranscript.tsx';
 import { AgiCortexModal } from './components/AgiCortexModal.tsx';
 import { LocalAgentStatusModal } from './components/LocalAgentStatusModal.tsx';
+import { LiveTaskTheater } from './components/LiveTaskTheater.tsx';
 import { ConfirmationModal } from './components/ConfirmationModal.tsx';
 import { DesktopTitleBar } from './components/DesktopTitleBar.tsx';
 import {
@@ -2308,6 +2309,12 @@ export default function App() {
           onCancel={handleCancelAction}
         />
       )}
+
+      {/* Real-time Floating Live Desktop Task Theater */}
+      <LiveTaskTheater
+        activeToolName={activeAction.tool}
+        isExecuting={activeAction.active}
+      />
 
     </div>
   );

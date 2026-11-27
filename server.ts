@@ -84,7 +84,9 @@ HUMAN MIND & SPONTANEOUS CONVERSATIONAL CONSTITUTION:
      * get_system_status, get_cpu_usage, get_memory_usage, get_disk_usage, get_battery_status: "RAM kitna use ho raha hai?", "Battery kitni hai?"
      * keyboard_type, keyboard_press, keyboard_hotkey: "Type hello world", "Ctrl+C press karo", "Alt+Tab karo"
      * mouse_move, mouse_click, mouse_scroll: "Click center", "Scroll down"
+     * auto_apply_jobs, export_applied_jobs_excel, configure_job_profile: "LinkedIn aur Naukri pe jobs apply karo", "Resume set karo", "Applied jobs ki Excel sheet dikhao"
      * open_game & make_chess_move: Built-in interactive Game Arcade! You can play Grandmaster Chess, Connect Four, Tic-Tac-Toe, Memory Match, 2048 Fusion, Word Guess, and Neon Snake right inside the app.
+
        - "Myraa Chess kholo" / "Let's play chess" -> call open_game({ game: 'chess' })
        - "Games kholo" / "Koi game khelte hain" -> call open_game({ game: 'lobby' })
        - "Tic tac toe / Connect 4 / Snake / 2048 / Memory / Word Guess kholo" -> call open_game({ game: '...' })
@@ -1051,10 +1053,59 @@ wss.on('connection', (clientWs: WebSocket) => {
                   required: ['move'],
                 },
               },
+
+              // 19. Autonomous Job Search & Auto-Apply
+              {
+                name: 'auto_apply_jobs',
+                description: 'Searches for job listings on LinkedIn, Indeed, Naukri, and Apna, auto-applies with resume PDF attachment, and logs entries into an Excel file (Myraa_Applied_Jobs.xlsx).',
+                parameters: {
+                  type: Type.OBJECT,
+                  properties: {
+                    keywords: {
+                      type: Type.STRING,
+                      description: 'Job role or search keywords (e.g. "React Developer", "Python Engineer", "Full Stack")',
+                    },
+                    platforms: {
+                      type: Type.ARRAY,
+                      description: 'List of job portals to search & apply on: "linkedin", "naukri", "indeed", "apna" (defaults to all four)',
+                      items: { type: Type.STRING },
+                    },
+                    location: {
+                      type: Type.STRING,
+                      description: 'Target location or work type (e.g. "India", "Remote", "Bangalore")',
+                    },
+                    resumePath: {
+                      type: Type.STRING,
+                      description: 'Optional path to candidate resume PDF (e.g. "C:/Users/sumit/Resume.pdf")',
+                    },
+                  },
+                  required: ['keywords'],
+                },
+              },
+              {
+                name: 'export_applied_jobs_excel',
+                description: 'Generates and opens the Excel sheet (Myraa_Applied_Jobs.xlsx) containing all applied jobs history.',
+                parameters: { type: Type.OBJECT, properties: {} },
+              },
+              {
+                name: 'configure_job_profile',
+                description: 'Sets the candidate resume PDF path for automated job applications.',
+                parameters: {
+                  type: Type.OBJECT,
+                  properties: {
+                    resumePath: {
+                      type: Type.STRING,
+                      description: 'Absolute path to candidate resume PDF file',
+                    },
+                  },
+                  required: ['resumePath'],
+                },
+              },
             ],
           },
         ] as any,
       };
+
 
       const callbacks = {
         onmessage: (message: any) => {

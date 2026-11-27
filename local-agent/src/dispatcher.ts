@@ -10,7 +10,10 @@ import { ScreenshotTools } from './tools/screenshotTools.ts';
 import { ProcessTools } from './tools/processTools.ts';
 import { WhatsappTools } from './tools/whatsappTools.ts';
 import { UiAutomationTools } from './tools/uiAutomationTools.ts';
+import { FlutterTools } from './tools/flutterTools.ts';
+import { JobTools } from './tools/jobTools.ts';
 import { AuditLogger } from './security/auditLogger.ts';
+
 import type { ToolExecutionResult } from './types.ts';
 
 /**
@@ -70,8 +73,23 @@ export async function dispatchToolExecution(
     case 'open_app':
       executionResult = await AppTools.openApp(args.appName || args.app);
       break;
+    case 'search_installed_apps':
+      executionResult = await AppTools.searchInstalledApps(args.query || args.appName || args.app);
+      break;
     case 'open_project':
       executionResult = await AppTools.openProject(args.projectName || args.project, args.editor);
+      break;
+    case 'create_flutter_project':
+      executionResult = await FlutterTools.createFlutterProject(
+        args.projectName || args.project || args.name,
+        args.projectLocation || args.location || args.directory,
+        args.editor || 'studio',
+        args.useAndroidStudioUi !== false,
+        args.openAfterCreate !== false
+      );
+      break;
+    case 'run_flutter_command':
+      executionResult = await FlutterTools.runFlutterCommand(args.command, args.workingDir, args.visible !== false);
       break;
     case 'close_app':
       executionResult = await AppTools.closeApp(args.appName || args.app, args.force);
@@ -192,6 +210,9 @@ export async function dispatchToolExecution(
     case 'take_screenshot':
       executionResult = await ScreenshotTools.takeScreenshot();
       break;
+    case 'start_live_monitoring':
+      executionResult = await ScreenshotTools.startLiveMonitoring();
+      break;
     case 'get_screen_info':
       executionResult = await ScreenshotTools.getScreenInfo();
       break;
@@ -259,6 +280,23 @@ export async function dispatchToolExecution(
       executionResult = await UiAutomationTools.listAudioDevices();
       break;
 
+    // 7c. Autonomous Job Search & Auto-Apply
+    case 'auto_apply_jobs':
+      executionResult = await JobTools.autoApplyJobs(
+        args.keywords || args.query || args.role,
+        args.platforms,
+        args.location,
+        args.resumePath || args.resume
+      );
+      break;
+    case 'export_applied_jobs_excel':
+      executionResult = await JobTools.exportAppliedJobsExcel();
+      break;
+    case 'configure_job_profile':
+      executionResult = await JobTools.configureJobProfile(args.resumePath || args.resume);
+      break;
+
+
     // 8. Clipboard
     case 'get_clipboard':
       executionResult = await ClipboardTools.getClipboard();
@@ -267,7 +305,15 @@ export async function dispatchToolExecution(
       executionResult = await ClipboardTools.setClipboard(args.text);
       break;
 
-    // 9. System Diagnostics
+    // 9. System Diagnostics & Error Auto-Fixing
+    case 'analyze_and_fix_error':
+      executionResult = await SystemTools.analyzeAndFixError(
+        args.errorDescription || args.error,
+        args.targetFile || args.filePath,
+        args.fixCode || args.code,
+        args.shellCommand || args.command
+      );
+      break;
     case 'get_system_status':
       executionResult = await SystemTools.getSystemStatus();
       break;

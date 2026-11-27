@@ -114,6 +114,20 @@ export class ToolManager {
         },
       },
       {
+        name: 'search_installed_apps',
+        description: 'Searches Windows Start Menu shortcuts and Program Files to find any installed application by name (e.g. Postman, Figma, Photoshop, Blender).',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            query: {
+              type: 'STRING',
+              description: 'The application name to search for (e.g. "Postman", "Photoshop", "Figma", "Blender")',
+            },
+          },
+          required: ['query'],
+        },
+      },
+      {
         name: 'open_project',
         description: 'Locates a developer project by name (e.g. "Momento", "MyFlutterApp") across standard user folders and opens it in VS Code or Android Studio.',
         parameters: {
@@ -129,6 +143,46 @@ export class ToolManager {
             },
           },
           required: ['projectName'],
+        },
+      },
+      {
+        name: 'create_flutter_project',
+        description: 'Creates a new Flutter project, bringing Android Studio or VS Code to the foreground visibly so the user can watch the project creation live on screen.',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            projectName: {
+              type: 'STRING',
+              description: 'The name of the Flutter project to create (e.g. "my_flutter_app")',
+            },
+            projectLocation: {
+              type: 'STRING',
+              description: 'Optional parent directory path (e.g. "C:\\Projects" or "D:\\FlutterApps")',
+            },
+            editor: {
+              type: 'STRING',
+              description: 'Editor to launch and open project in: "studio" for Android Studio or "code" for VS Code',
+            },
+          },
+          required: ['projectName'],
+        },
+      },
+      {
+        name: 'run_flutter_command',
+        description: 'Executes a Flutter CLI command (e.g., "flutter pub get", "flutter run", "flutter build") with visible terminal output.',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            command: {
+              type: 'STRING',
+              description: 'The Flutter command to run (e.g. "pub get", "run", "clean", "build apk")',
+            },
+            workingDir: {
+              type: 'STRING',
+              description: 'Target directory path of the Flutter project',
+            },
+          },
+          required: ['command'],
         },
       },
       {
@@ -295,13 +349,47 @@ export class ToolManager {
         },
       },
 
-      // 4. Screenshots & Vision
+      // 4. Screenshots, Live Monitoring & Autonomous Fixes
       {
         name: 'take_screenshot',
         description: 'Captures a single on-demand screenshot of the user screen when they ask "What am I looking at?", "What is on my screen?", or "Take a screenshot".',
         parameters: {
           type: 'OBJECT',
           properties: {},
+        },
+      },
+      {
+        name: 'start_live_monitoring',
+        description: 'Starts or requests live desktop screen monitoring to continuously inspect what is happening on the user screen (apps, IDE, build output, errors).',
+        parameters: {
+          type: 'OBJECT',
+          properties: {},
+        },
+      },
+      {
+        name: 'analyze_and_fix_error',
+        description: 'Diagnoses screen/code errors and automatically applies fixes by editing code files or executing build/repair commands (e.g., flutter pub get, npm install).',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            errorDescription: {
+              type: 'STRING',
+              description: 'Brief description of the error observed on screen or terminal',
+            },
+            targetFile: {
+              type: 'STRING',
+              description: 'Path of the code file to update or fix',
+            },
+            fixCode: {
+              type: 'STRING',
+              description: 'The repaired code content to write into targetFile',
+            },
+            shellCommand: {
+              type: 'STRING',
+              description: 'Optional terminal repair command to run (e.g. "flutter pub get", "npm install")',
+            },
+          },
+          required: ['errorDescription'],
         },
       },
       {
@@ -1058,8 +1146,57 @@ export class ToolManager {
           required: ['move'],
         },
       },
+
+      // 19. Autonomous Job Search & Auto-Apply
+      {
+        name: 'auto_apply_jobs',
+        description: 'Searches for job listings on LinkedIn, Indeed, Naukri, and Apna, auto-applies with resume PDF attachment, and logs entries into an Excel file (Myraa_Applied_Jobs.xlsx).',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            keywords: {
+              type: 'STRING',
+              description: 'Job role or search keywords (e.g. "React Developer", "Python Engineer", "Full Stack")',
+            },
+            platforms: {
+              type: 'ARRAY',
+              description: 'List of job portals to search & apply on: "linkedin", "naukri", "indeed", "apna" (defaults to all four)',
+              items: { type: 'STRING' },
+            },
+            location: {
+              type: 'STRING',
+              description: 'Target location or work type (e.g. "India", "Remote", "Bangalore")',
+            },
+            resumePath: {
+              type: 'STRING',
+              description: 'Optional path to candidate resume PDF (e.g. "C:/Users/sumit/Resume.pdf")',
+            },
+          },
+          required: ['keywords'],
+        },
+      },
+      {
+        name: 'export_applied_jobs_excel',
+        description: 'Generates and opens the Excel sheet (Myraa_Applied_Jobs.xlsx) containing all applied jobs history.',
+        parameters: { type: 'OBJECT', properties: {} },
+      },
+      {
+        name: 'configure_job_profile',
+        description: 'Sets the candidate resume PDF path for automated job applications.',
+        parameters: {
+          type: 'OBJECT',
+          properties: {
+            resumePath: {
+              type: 'STRING',
+              description: 'Absolute path to candidate resume PDF file',
+            },
+          },
+          required: ['resumePath'],
+        },
+      },
     ];
   }
+
 
   /**
    * Executes a tool call requested by Gemini Live
@@ -1090,7 +1227,11 @@ export class ToolManager {
       send_whatsapp_message: `Sending WhatsApp message to ${call.args?.recipient || ''}...`,
       run_command: `Running command: ${call.args?.command || ''}...`,
       elevate_command: `Requesting elevated command: ${call.args?.command || ''}...`,
+      auto_apply_jobs: `Searching & auto-applying jobs for "${call.args?.keywords || ''}"...`,
+      export_applied_jobs_excel: 'Opening Applied Jobs Excel sheet...',
+      configure_job_profile: 'Updating candidate resume profile...',
       get_process_status: `Checking process status...`,
+
       volume_control: `Adjusting volume (${call.args?.action})...`,
       set_volume: `Setting volume to ${call.args?.level}%...`,
       media_control: `Media playback (${call.args?.action})...`,

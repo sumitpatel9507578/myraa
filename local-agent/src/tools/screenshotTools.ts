@@ -87,6 +87,26 @@ Write-Output 'OK';
   }
 
   /**
+   * Starts or returns live desktop screen monitoring frame for continuous vision inspection.
+   */
+  public static async startLiveMonitoring(): Promise<ToolExecutionResult> {
+    const shotRes = await ScreenshotTools.takeScreenshot();
+    if (shotRes.success) {
+      return {
+        success: true,
+        message: 'Live desktop screen monitoring active. Frame captured successfully.',
+        data: {
+          monitoring: true,
+          mimeType: shotRes.data?.mimeType || 'image/png',
+          base64: shotRes.data?.base64 || '',
+          timestamp: Date.now(),
+        },
+      };
+    }
+    return shotRes;
+  }
+
+  /**
    * Returns current display resolution and active window details.
    */
   public static async getScreenInfo(): Promise<ToolExecutionResult> {

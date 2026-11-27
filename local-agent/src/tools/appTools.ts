@@ -94,16 +94,38 @@ export class AppTools {
 
       console.log(`[AppTools] Launching app "${appName}" via command: ${command}`);
 
-      exec(command, { timeout: 15000 }, (err) => {
+      exec(command, { timeout: 15000 }, async (err) => {
         if (err) {
           console.warn(`[AppTools] Standard launch encountered note for "${appName}":`, err.message);
-          // Try Windows fallback: start <app>
+          // Try Windows fallback 1: start <app>
           if (IS_WINDOWS) {
-            exec(`start "" "${launchTarget}"`, (fallbackErr) => {
+            exec(`start "" "${launchTarget}"`, async (fallbackErr) => {
               if (fallbackErr) {
+                // Try Windows fallback 2: deep Start Menu search for .lnk or .exe shortcut
+                const searchRes = await AppTools.searchInstalledApps(cleanName);
+                const items = searchRes.data?.items;
+                if (Array.isArray(items) && items.length > 0 && items[0].path) {
+                  const shortcutPath = items[0].path;
+                  console.log(`[AppTools] Found installed app shortcut at "${shortcutPath}". Launching...`);
+                  exec(`powershell -NoProfile -Command "Start-Process '${shortcutPath.replace(/'/g, "''")}'"`, (lnkErr) => {
+                    if (lnkErr) {
+                      return resolve({
+                        success: false,
+                        error: `Could not launch ${appName}: ${lnkErr.message}`,
+                      });
+                    }
+                    return resolve({
+                      success: true,
+                      message: `Opened ${items[0].name || appName} successfully from Start Menu.`,
+                      data: { app: appName, path: shortcutPath },
+                    });
+                  });
+                  return;
+                }
+
                 return resolve({
                   success: false,
-                  error: `Could not launch ${appName}. Please ensure it is installed and in your system PATH.`,
+                  error: `Could not launch ${appName}. Please ensure it is installed and available in your Start Menu or system PATH.`,
                 });
               }
               resolve({
@@ -125,6 +147,61 @@ export class AppTools {
           message: `Opened ${appName} successfully.`,
           data: { app: appName },
         });
+      });
+    });
+  }
+
+  /**
+   * Deep searches Windows Start Menu shortcuts and Program Files for any installed app by name.
+   */
+  public static async searchInstalledApps(query: string): Promise<ToolExecutionResult> {
+    if (!query || !query.trim()) {
+      return { success: false, error: 'Application search query must be provided.' };
+    }
+
+    const cleanQuery = query.trim().toLowerCase();
+    if (!IS_WINDOWS) {
+      return { success: false, error: 'App search across Start Menu is supported on Windows.' };
+    }
+
+    return new Promise((resolve) => {
+      const psScript = `
+$query = '${cleanQuery.replace(/'/g, "''")}';
+$paths = @(
+  "$env:ProgramData\\Microsoft\\Windows\\Start Menu\\Programs",
+  "$env:AppData\\Microsoft\\Windows\\Start Menu\\Programs",
+  "$env:LocalAppData\\Programs"
+);
+$results = @();
+foreach ($p in $paths) {
+  if (Test-Path $p) {
+    Get-ChildItem -Path $p -Recurse -Include *.lnk,*.exe -ErrorAction SilentlyContinue | Where-Object { $_.BaseName -like "*$query*" } | Select-Object -First 10 | ForEach-Object {
+      $results += @{ name = $_.BaseName; path = $_.FullName; extension = $_.Extension }
+    }
+  }
+}
+$results | ConvertTo-Json -Compress
+`.replace(/\r?\n/g, ' ');
+
+      exec(`powershell -NoProfile -Command "${psScript}"`, { timeout: 8000 }, (err, stdout) => {
+        if (err || !stdout) {
+          return resolve({
+            success: true,
+            message: `No installed apps matching "${query}" were found in Start Menu.`,
+            data: { query, items: [], count: 0 },
+          });
+        }
+        try {
+          const parsed = JSON.parse(stdout || '[]');
+          const items = Array.isArray(parsed) ? parsed : [parsed];
+          resolve({
+            success: true,
+            message: `Found ${items.length} matching app(s) for "${query}".`,
+            data: { query, items, count: items.length },
+          });
+        } catch {
+          resolve({ success: true, message: `Searched apps matching "${query}".`, data: { raw: stdout } });
+        }
       });
     });
   }

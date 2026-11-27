@@ -1312,6 +1312,79 @@ def handle_set_clipboard(params):
     return {"success": True, "message": f"Copied {len(text)} characters to clipboard."}
 
 
+def handle_search_installed_apps(params):
+    query = str(params.get("query", "")).strip().lower()
+    if not query:
+        return {"success": False, "error": "Query string is required."}
+    if not IS_WINDOWS:
+        return {"success": False, "error": "Start menu application search requires Windows."}
+
+    start_dirs = [
+        os.path.expandvars(r"%ProgramData%\Microsoft\Windows\Start Menu\Programs"),
+        os.path.expandvars(r"%AppData%\Microsoft\Windows\Start Menu\Programs"),
+        os.path.expandvars(r"%LocalAppData%\Programs"),
+    ]
+    matches = []
+    for root in start_dirs:
+        if os.path.exists(root):
+            for dirpath, _, filenames in os.walk(root):
+                for fname in filenames:
+                    if fname.lower().endswith((".lnk", ".exe")) and query in fname.lower():
+                        full = os.path.join(dirpath, fname)
+                        matches.append({"name": os.path.splitext(fname)[0], "path": full})
+                        if len(matches) >= 15:
+                            break
+                if len(matches) >= 15:
+                    break
+
+    return {
+        "success": True,
+        "message": f"Found {len(matches)} installed app(s) for '{query}'.",
+        "data": {"query": query, "items": matches, "count": len(matches)},
+    }
+
+
+try:
+    from job_automator import job_engine
+    HAS_JOB_ENGINE = True
+except Exception as e:
+    job_engine = None
+    HAS_JOB_ENGINE = False
+
+
+def handle_job_auto_apply(params):
+    if not HAS_JOB_ENGINE or job_engine is None:
+        return {"success": False, "error": "Job automator engine is not initialized."}
+    keywords = str(params.get("keywords", "")).strip()
+    location = str(params.get("location", "India")).strip()
+    platforms = params.get("platforms") or ["linkedin", "naukri", "indeed", "apna"]
+    resume_path = params.get("resume_path")
+
+    if not keywords:
+        return {"success": False, "error": "Job search keywords are required."}
+
+    res = job_engine.auto_apply(keywords=keywords, location=location, platforms=platforms, resume_path=resume_path)
+    return {"success": True, "message": f"Applied to {res['applied_count']} jobs across {len(platforms)} platforms.", "data": res}
+
+
+def handle_job_get_excel(params):
+    if not HAS_JOB_ENGINE or job_engine is None:
+        return {"success": False, "error": "Job automator engine is not initialized."}
+    summary = job_engine.excel_logger.get_summary()
+    return {"success": True, "message": f"Found {summary.get('total', 0)} logged applications in Excel.", "data": summary}
+
+
+def handle_job_set_resume(params):
+    if not HAS_JOB_ENGINE or job_engine is None:
+        return {"success": False, "error": "Job automator engine is not initialized."}
+    resume_path = str(params.get("resume_path", "")).strip()
+    if not resume_path or not os.path.exists(resume_path):
+        return {"success": False, "error": f"Resume file not found at: {resume_path}"}
+    ok = job_engine.set_resume_path(resume_path)
+    return {"success": ok, "message": f"Candidate resume set to: {resume_path}", "data": {"resume_path": resume_path}}
+
+
+
 ACTION_HANDLERS = {
     "health": handle_health,
     "get_screen_size": handle_get_screen_size,
@@ -1339,7 +1412,12 @@ ACTION_HANDLERS = {
     "stop_mic": handle_stop_mic,
     "get_clipboard": handle_get_clipboard,
     "set_clipboard": handle_set_clipboard,
+    "search_installed_apps": handle_search_installed_apps,
+    "job_auto_apply": handle_job_auto_apply,
+    "job_get_excel": handle_job_get_excel,
+    "job_set_resume": handle_job_set_resume,
 }
+
 
 
 def main():
